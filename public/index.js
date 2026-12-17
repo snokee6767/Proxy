@@ -197,3 +197,23 @@ function openArcade() {
     const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
     if (head.x < 0 || head.x >= 19 || head.y < 0 || head.y >= 19 || snake.some(s => s.x === head.x && s.y === head.y)) {
       snake = [{ x: 9, y: 9 }]; dir = { x: 1, y: 0 }; score = 0;
+document.getElementById('game-score').textContent = 'Score: 0';
+return;
+}
+snake.unshift(head);
+if (head.x === food.x && head.y === food.y) {
+score += 10; document.getElementById('game-score').textContent = 'Score: ' + score;
+food = { x: Math.floor(Math.random() * 19), y: Math.floor(Math.random() * 19) };
+} else snake.pop();
+g.fillStyle = '#050814'; g.fillRect(0, 0, 380, 380);
+g.fillStyle = '#f43f5e'; g.fillRect(food.x * 20 + 2, food.y * 20 + 2, 16, 16);
+snake.forEach((s, i) => { g.fillStyle = i === 0 ? '#fff' : BIOMES[currentBiome].accent; g.fillRect(s.x * 20 + 1, s.y * 20 + 1, 18, 18); });
+}, 115);
+}
+function closeArcade() { document.getElementById('arcade-modal').style.display = 'none'; clearInterval(gameTimer); }
+window.addEventListener('keydown', e => {
+if ((e.key === 'ArrowUp' || e.key === 'w') && dir && dir.y === 0) dir = { x: 0, y: -1 };
+if ((e.key === 'ArrowDown' || e.key === 's') && dir && dir.y === 0) dir = { x: 0, y: 1 };
+if ((e.key === 'ArrowLeft' || e.key === 'a') && dir && dir.x === 0) dir = { x: -1, y: 0 };
+if ((e.key === 'ArrowRight' || e.key === 'd') && dir && dir.x === 0) dir = { x: 1, y: 0 };
+});
