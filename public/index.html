@@ -1,255 +1,517 @@
-html
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SnowSearch ❄</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<title>snowsearch</title>
+<link href="https://googleapis.com" rel="stylesheet">
 <script src="/uv/uv.bundle.js" defer></script>
 <script src="/uv/uv.config.js" defer></script>
 <script src="/register-sw.js" defer></script>
 <style>
   :root {
-    --bg: #02040a;
-    --glass: rgba(15, 25, 45, 0.72);
-    --border: rgba(125, 211, 252, 0.25);
+    --bg: #050814;
     --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.22);
+    --light-1: rgba(56, 189, 248, 0.24);
+    --light-2: rgba(99, 102, 241, 0.20);
+    --light-3: rgba(14, 165, 233, 0.18);
+    --pill-bg: rgba(15, 23, 42, 0.65);
+    --pill-border: rgba(255, 255, 255, 0.12);
     --text: #f8fafc;
     --sub: #94a3b8;
   }
-  * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
+  * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
   body {
     margin: 0; height: 100vh; background: var(--bg); color: var(--text);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    overflow: hidden; position: relative;
+    overflow: hidden; position: relative; transition: background 0.8s ease;
   }
-  canvas#snow { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
-  .aurora {
-    position: fixed; width: 100%; height: 100%;
-    background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 65%);
-    pointer-events: none; z-index: 0;
+
+  /* Smoothly Moving Northern Lights / Ambient Glows */
+  .lights-wrap {
+    position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
   }
-  .container { z-index: 10; width: 92%; max-width: 650px; text-align: center; }
-  .clock { font-size: 13px; color: var(--sub); font-weight: 600; letter-spacing: 1px; margin-bottom: 10px; }
-  h1 {
-    font-size: 3.4rem; font-weight: 800; margin: 0 0 8px 0; letter-spacing: -1.5px;
-    background: linear-gradient(135deg, #ffffff 30%, #7dd3fc 100%);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  .light-orb {
+    position: absolute; border-radius: 50%; filter: blur(95px);
+    transition: background 0.9s ease; will-change: transform;
   }
-  .tagline { color: var(--sub); font-size: 0.95rem; margin-bottom: 24px; }
-  .search-box { position: relative; width: 100%; margin-bottom: 12px; }
+  .orb-1 {
+    width: 58vw; height: 58vw; top: -18%; left: -10%;
+    background: var(--light-1);
+    animation: floatLight1 18s ease-in-out infinite alternate;
+  }
+  .orb-2 {
+    width: 52vw; height: 52vw; bottom: -20%; right: -8%;
+    background: var(--light-2);
+    animation: floatLight2 22s ease-in-out infinite alternate;
+  }
+  .orb-3 {
+    width: 44vw; height: 44vw; top: 25%; left: 32%;
+    background: var(--light-3);
+    animation: floatLight3 26s ease-in-out infinite alternate;
+  }
+  @keyframes floatLight1 {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(16vw, 12vh) scale(1.12); }
+    100% { transform: translate(6vw, 24vh) scale(0.95); }
+  }
+  @keyframes floatLight2 {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-18vw, -10vh) scale(1.15); }
+    100% { transform: translate(-8vw, -22vh) scale(0.96); }
+  }
+  @keyframes floatLight3 {
+    0% { transform: translate(0, 0) scale(0.95); }
+    50% { transform: translate(-14vw, 14vh) scale(1.1); }
+    100% { transform: translate(14vw, -12vh) scale(1); }
+  }
+
+  canvas#particles { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+
+  /* Top-Left Clock & Date */
+  .top-left-clock {
+    position: fixed; top: 28px; left: 34px; z-index: 20; text-align: left;
+  }
+  .clock-row { display: flex; align-items: baseline; gap: 4px; }
+  .clock-time { font-size: 3.1rem; font-weight: 300; letter-spacing: -1.5px; line-height: 1; color: #f8fafc; }
+  .clock-ampm { font-size: 1rem; font-weight: 500; color: var(--sub); }
+  .clock-date { font-size: 0.88rem; color: var(--sub); margin-top: 6px; font-weight: 400; }
+
+  /* Top-Right Biomes & Arcade Pill */
+  .top-right-bar {
+    position: fixed; top: 28px; right: 34px; z-index: 20;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end;
+  }
+  .glass-pill {
+    background: var(--pill-bg); backdrop-filter: blur(18px);
+    border: 1px solid var(--pill-border); border-radius: 999px;
+    color: var(--text); font-size: 13px; font-weight: 500;
+    padding: 8px 16px; cursor: pointer; transition: 0.2s;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .glass-pill:hover { border-color: var(--accent); background: rgba(255,255,255,0.09); }
+  .biome-group {
+    display: flex; background: var(--pill-bg); backdrop-filter: blur(18px);
+    border: 1px solid var(--pill-border); border-radius: 999px; padding: 3px;
+  }
+  .biome-btn {
+    background: transparent; border: none; color: var(--sub);
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: 0.2s;
+  }
+  .biome-btn:hover { color: #fff; }
+  .biome-btn.active { background: var(--accent); color: #040814; }
+
+  /* Center Logo & Pill Search Bar */
+  .center-wrap {
+    z-index: 10; width: 92%; max-width: 680px; text-align: center;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .brand-row {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    margin-bottom: 24px;
+  }
+  .brand-icon {
+    font-size: 2.8rem; color: var(--accent);
+    filter: drop-shadow(0 0 16px var(--accent-soft));
+    transition: color 0.6s ease, filter 0.6s ease;
+  }
+  .brand-title {
+    font-size: 3.1rem; font-weight: 700; margin: 0; letter-spacing: -1.2px;
+    color: #f8fafc;
+  }
+
+  .search-pill {
+    width: 100%; display: flex; align-items: center; gap: 10px;
+    background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(22px);
+    border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px;
+    padding: 8px 10px 8px 20px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255,255,255,0.03);
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  .search-pill:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 28px var(--accent-soft);
+  }
+  .search-left-icon { color: var(--sub); font-size: 16px; }
   input#uv-address {
-    width: 100%; padding: 18px 24px 18px 54px; font-size: 1.05rem;
-    background: var(--glass); backdrop-filter: blur(20px);
-    border: 1px solid var(--border); border-radius: 20px; color: #fff;
-    outline: none; transition: 0.25s; box-shadow: 0 15px 35px -5px rgba(0,0,0,0.6);
+    flex: 1; background: transparent; border: none; outline: none;
+    color: #fff; font-size: 1rem; padding: 10px 4px; min-width: 0;
   }
-  input#uv-address:focus { border-color: var(--accent); box-shadow: 0 0 30px rgba(56, 189, 248, 0.2); }
-  .search-icon { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); color: var(--accent); font-size: 20px; }
+  input#uv-address::placeholder { color: var(--sub); }
+
+  .engine-btn {
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #cbd5e1; border-radius: 999px; padding: 7px 14px;
+    font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .engine-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+  .go-circle {
+    width: 40px; height: 40px; border-radius: 50%; border: none;
+    background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 17px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: 0.2s; flex-shrink: 0;
+  }
+  .go-circle:hover { background: var(--accent); color: #040814; transform: scale(1.05); }
+
   .calc-box {
-    display: none; background: rgba(56, 189, 248, 0.15); border: 1px solid var(--accent);
-    padding: 12px 20px; border-radius: 16px; margin-bottom: 16px;
-    font-size: 1.2rem; font-weight: 700; color: #fff; backdrop-filter: blur(10px);
+    display: none; margin-top: 12px; padding: 8px 18px; border-radius: 999px;
+    background: var(--pill-bg); border: 1px solid var(--accent);
+    font-size: 0.95rem; font-weight: 600; color: #fff;
   }
-  .links { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
-  .chip {
-    padding: 10px 16px; border-radius: 14px; background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.08); color: var(--sub); text-decoration: none;
-    font-size: 13px; font-weight: 600; transition: 0.2s; display: flex; align-items: center; gap: 6px; cursor: pointer;
-  }
-  .chip:hover { background: rgba(56,189,248,0.15); color: #fff; border-color: var(--accent); transform: translateY(-2px); }
-  .chip.game-btn { border-color: rgba(168, 85, 247, 0.4); color: #e9d5ff; background: rgba(168, 85, 247, 0.1); }
-  .chip.game-btn:hover { background: rgba(168, 85, 247, 0.25); border-color: #c084fc; }
+  #uv-error { color: #fca5a5; font-size: 13px; margin-top: 8px; }
 
-  #proxy-frame-wrap {
-    display: none; position: fixed; inset: 0; z-index: 900; background: #000;
+  /* Shortcut Chips & + Add Site Pill */
+  .shortcuts-row {
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+    margin-top: 24px; max-width: 650px;
   }
+  .site-chip {
+    background: rgba(15, 23, 42, 0.58); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px;
+    padding: 8px 16px; font-size: 13px; color: #e2e8f0; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    transition: 0.2s;
+  }
+  .site-chip:hover {
+    border-color: var(--accent); background: rgba(255, 255, 255, 0.09);
+    transform: translateY(-2px);
+  }
+  .site-chip img { width: 15px; height: 15px; border-radius: 3px; }
+  .site-chip .del-x {
+    font-size: 11px; color: var(--sub); margin-left: 2px; padding: 0 4px; border-radius: 50%;
+  }
+  .site-chip .del-x:hover { color: #fca5a5; background: rgba(239, 68, 68, 0.25); }
+
+  .add-site-wrap { margin-top: 12px; }
+  .add-site-pill {
+    background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 999px;
+    padding: 7px 16px; font-size: 12.5px; color: var(--sub);
+    cursor: pointer; transition: 0.2s;
+  }
+  .add-site-pill:hover { color: #fff; border-color: var(--accent); }
+
+  /* Modals & Proxy View */
+  #add-modal, #arcade-modal {
+    display: none; position: fixed; inset: 0; background: rgba(2, 4, 12, 0.85);
+    backdrop-filter: blur(14px); z-index: 1100; align-items: center; justify-content: center;
+  }
+  .modal-card {
+    background: #0b1121; border: 1px solid rgba(255,255,255,0.14); border-radius: 22px;
+    padding: 24px; width: 90%; max-width: 380px; text-align: left;
+  }
+  .modal-card h3 { margin: 0 0 14px 0; font-size: 1.05rem; }
+  .modal-card input {
+    width: 100%; padding: 11px 14px; margin-bottom: 10px; border-radius: 12px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    color: #fff; font-size: 14px; outline: none;
+  }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+  .modal-actions button { padding: 8px 16px; border-radius: 999px; border: none; font-weight: 600; cursor: pointer; }
+
+  #proxy-frame-wrap { display: none; position: fixed; inset: 0; z-index: 900; background: #000; }
   #uv-frame { width: 100%; height: 100%; border: none; }
-
   #snow-dock {
     position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
     background: rgba(10, 15, 28, 0.88); backdrop-filter: blur(16px);
-    border: 1px solid rgba(125, 211, 252, 0.3); border-radius: 18px;
-    padding: 8px 14px; display: none; gap: 8px; align-items: center;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65); z-index: 9999;
+    border: 1px solid rgba(255,255,255,0.15); border-radius: 999px;
+    padding: 7px 14px; display: none; gap: 8px; align-items: center; z-index: 9999;
   }
   #snow-dock button {
-    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.25);
-    color: #f8fafc; font-weight: 700; font-size: 13px; padding: 6px 12px;
-    border-radius: 10px; cursor: pointer;
+    background: rgba(255,255,255,0.1); border: none; color: #fff;
+    font-weight: 600; font-size: 12.5px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
   }
   #snow-dock input {
-    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
-    color: #fff; padding: 6px 12px; border-radius: 10px; font-size: 13px;
-    outline: none; width: 220px;
+    background: rgba(255,255,255,0.08); border: none; color: #fff;
+    padding: 6px 12px; border-radius: 999px; font-size: 13px; outline: none; width: 210px;
   }
 
-  #arcade-modal {
-    display: none; position: fixed; inset: 0; background: rgba(2, 4, 10, 0.92);
-    backdrop-filter: blur(15px); z-index: 1000; flex-direction: column;
-    align-items: center; justify-content: center;
-  }
   .arcade-box {
-    background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border);
-    border-radius: 24px; padding: 24px; text-align: center;
-    box-shadow: 0 25px 50px rgba(0,0,0,0.8); max-width: 95vw;
+    background: #0b1121; border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 24px; padding: 22px; text-align: center; max-width: 95vw;
   }
-  .arcade-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 15px; flex-wrap: wrap; }
-  .game-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-  .tab-btn {
-    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
-    color: #fff; padding: 8px 14px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 13px;
-  }
-  .tab-btn.active { background: var(--accent); color: #02040a; border-color: var(--accent); }
-  .close-btn {
-    background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.5);
-    color: #fca5a5; padding: 8px 14px; border-radius: 12px; cursor: pointer; font-weight: 700;
-  }
-  canvas#game-canvas { background: #060b19; border: 2px solid rgba(56,189,248,0.3); border-radius: 16px; display: block; margin: 0 auto; max-width: 100%; }
-  .game-info { display: flex; justify-content: space-between; margin-top: 12px; color: var(--sub); font-size: 14px; font-weight: 600; }
-  #uv-error { color: #fca5a5; font-size: 13px; margin-top: 8px; }
-</style>
-</head>
-<body>
-<div class="aurora"></div>
-<canvas id="snow"></canvas>
+  .arcade-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; flex-wrap: wrap; }
+.tab-btn {
+background: rgba(255,255,255,0.07); border: none; color: #fff;
+padding: 7px 14px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 12.5px;
+}
+.tab-btn.active { background: var(--accent); color: #040814; }
+.close-btn {
+background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4);
+color: #fca5a5; padding: 7px 14px; border-radius: 999px; cursor: pointer; font-weight: 600;
+}
+canvas#game-canvas { background: #050814; border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; display: block; margin: 0 auto; max-width: 100%; }
+.game-info { display: flex; justify-content: space-between; margin-top: 12px; color: var(--sub); font-size: 13px; }
 
-<div class="container" id="home-ui">
-  <div class="clock" id="clock">00:00:00</div>
-  <h1>SnowSearch</h1>
-  <div class="tagline">Fast, encrypted &amp; frost-bitten gateway (Discord &amp; TikTok ready).</div>
-  
-  <form id="uv-form" class="search-box">
-    <span class="search-icon">❄</span>
-    <input type="text" id="uv-address" placeholder="Search DuckDuckGo, enter URL, or type !w / !yt..." autofocus autocomplete="off">
-  </form>
-  
-  <div class="calc-box" id="calc"></div>
-  <div id="uv-error"></div>
 
-  <div class="links">
-    <a class="chip" onclick="launchUrl('https://discord.com/app')">💬 Discord</a>
-    <a class="chip" onclick="launchUrl('https://www.tiktok.com')">🎵 TikTok</a>
-    <a class="chip" onclick="launchUrl('https://www.youtube.com')">▶ YouTube</a>
-    <a class="chip" onclick="launchUrl('https://duckduckgo.com')">🔍 DuckDuckGo</a>
-    <a class="chip" onclick="launchUrl('https://en.wikipedia.org')">📚 Wikipedia</a>
-    <button class="chip game-btn" onclick="openArcade()">🎮 Play Arcade</button>
-  </div>
-</div>
+12:34
+PM
 
-<div id="proxy-frame-wrap">
-  <iframe id="uv-frame"></iframe>
-</div>
+Thursday, December 17
+❄️
+🌸
+☀️
+🍂
 
-<div id="snow-dock">
-  <button onclick="goHome()">❄ Home</button>
-  <button onclick="document.getElementById('uv-frame').contentWindow.history.back()">←</button>
-  <input id="dock-url" placeholder="Enter URL or search...">
-  <button onclick="launchUrl(document.getElementById('dock-url').value)">Go</button>
-</div>
+🎮 Arcade
+❄
+snowsearch
+🔍
 
-<div id="arcade-modal">
-  <div class="arcade-box">
-    <div class="arcade-header">
-      <div class="game-tabs">
-        <button class="tab-btn active" onclick="switchGame('snake', this)">🐍 Frost Snake</button>
-        <button class="tab-btn" onclick="switchGame('flurry', this)">🐦 Flappy Flurry</button>
-        <button class="tab-btn" onclick="switchGame('avalanche', this)">☄️ Avalanche</button>
-      </div>
-      <button class="close-btn" onclick="closeArcade()">✕ Close</button>
-    </div>
-    <canvas id="game-canvas" width="400" height="400"></canvas>
-    <div class="game-info">
-      <span id="game-score">Score: 0</span>
-      <span id="game-controls">Controls: Arrow Keys / WASD</span>
-    </div>
-  </div>
-</div>
+DuckDuckGo
+→
++ Add site
 
-<script>
-setInterval(() => {
-  document.getElementById('clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-}, 1000);
+Add site
 
+
+
+Cancel
+Add
+
+
+❄ Home
+←
+
+Go
+🐍 Snake
+🐦 Flappy
+☄️ Dodge
+
+✕ Close
+
+
+
+Score: 0
+Controls: Arrow Keys / WASD
+
+
+// 1. Top-Left Clock & Date
+function updateClock() {
+const now = new Date();
+let hours = now.getHours();
+const ampm = hours >= 12 ? 'PM' : 'AM';
+hours = hours % 12 || 12;
+const mins = String(now.getMinutes()).padStart(2, '0');
+document.getElementById('clock-time').textContent = hours + ':' + mins;
+document.getElementById('clock-ampm').textContent = ampm;
+document.getElementById('clock-date').textContent = now.toLocaleDateString('en-US', {
+weekday: 'long', month: 'long', day: 'numeric'
+});
+}
+updateClock();
+setInterval(updateClock, 1000);
+// 2. 4 Seasonal Biomes & Smooth Lights
+const BIOMES = {
+winter: {
+name: 'snowsearch', icon: '❄', bg: '#050814', accent: '#38bdf8',
+soft: 'rgba(56, 189, 248, 0.25)',
+l1: 'rgba(56, 189, 248, 0.26)', l2: 'rgba(99, 102, 241, 0.22)', l3: 'rgba(14, 165, 233, 0.18)',
+particle: 'snow'
+},
+spring: {
+name: 'bloomsearch', icon: '🌸', bg: '#060d0b', accent: '#f472b6',
+soft: 'rgba(244, 114, 182, 0.25)',
+l1: 'rgba(244, 114, 182, 0.24)', l2: 'rgba(52, 211, 153, 0.20)', l3: 'rgba(251, 207, 232, 0.16)',
+particle: 'petals'
+},
+summer: {
+name: 'sunsearch', icon: '☀️', bg: '#0d0804', accent: '#fbbf24',
+soft: 'rgba(251, 191, 36, 0.28)',
+l1: 'rgba(251, 191, 36, 0.28)', l2: 'rgba(249, 115, 22, 0.22)', l3: 'rgba(253, 224, 71, 0.18)',
+particle: 'fireflies'
+},
+autumn: {
+name: 'leafsearch', icon: '🍂', bg: '#0c0503', accent: '#fb923c',
+soft: 'rgba(251, 146, 60, 0.26)',
+l1: 'rgba(234, 88, 12, 0.26)', l2: 'rgba(220, 38, 38, 0.20)', l3: 'rgba(245, 158, 11, 0.18)',
+particle: 'leaves'
+}
+};
+let currentBiome = localStorage.getItem('ss_biome') || 'winter';
+function setBiome(key) {
+const b = BIOMES[key] || BIOMES.winter;
+currentBiome = key;
+localStorage.setItem('ss_biome', key);
+const r = document.documentElement.style;
+r.setProperty('--bg', b.bg);
+r.setProperty('--accent', b.accent);
+r.setProperty('--accent-soft', b.soft);
+r.setProperty('--light-1', b.l1);
+r.setProperty('--light-2', b.l2);
+r.setProperty('--light-3', b.l3);
+document.title = b.name;
+document.getElementById('brand-title').textContent = b.name;
+document.getElementById('brand-icon').textContent = b.icon;
+document.getElementById('dock-home-btn').textContent = b.icon + ' Home';
+document.querySelectorAll('.biome-btn').forEach(btn => {
+btn.classList.toggle('active', btn.dataset.biome === key);
+});
+}
+setBiome(currentBiome);
+// 3. Particle Canvas
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let w, h, pts = [];
+function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+for (let i = 0; i < 95; i++) {
+pts.push({
+x: Math.random() * w, y: Math.random() * h,
+r: Math.random() * 2.2 + 0.9, v: Math.random() * 0.9 + 0.35,
+a: Math.random() * Math.PI * 2, c: i % 3
+});
+}
+function drawParticles() {
+ctx.clearRect(0, 0, w, h);
+const mode = BIOMES[currentBiome].particle;
+for (let p of pts) {
+p.a += 0.015;
+if (mode === 'snow') {
+ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+p.y += p.v; p.x += Math.sin(p.a) * 0.3;
+} else if (mode === 'petals') {
+ctx.fillStyle = p.c === 0 ? 'rgba(244,114,182,0.75)' : 'rgba(251,207,232,0.75)';
+ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
+ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.7, p.r * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+ctx.restore();
+p.y += p.v * 0.8; p.x += Math.sin(p.a) * 0.9 + 0.25;
+} else if (mode === 'fireflies') {
+const alpha = 0.35 + Math.sin(p.a * 2) * 0.35;
+ctx.fillStyle = rgba(253, 224, 71, ${alpha});
+ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 1.3, 0, Math.PI * 2); ctx.fill();
+p.y -= p.v * 0.6; p.x += Math.cos(p.a) * 0.7;
+} else if (mode === 'leaves') {
+const cols = ['rgba(249,115,22,0.8)', 'rgba(239,68,68,0.75)', 'rgba(234,179,8,0.78)'];
+ctx.fillStyle = cols[p.c];
+ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a * 1.4);
+ctx.fillRect(-p.r, -p.r * 0.6, p.r * 2.2, p.r * 1.2); ctx.restore();
+p.y += p.v * 0.9; p.x += Math.sin(p.a) * 1.1;
+}
+if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
+if (p.y < -12) { p.y = h + 10; p.x = Math.random() * w; }
+if (p.x > w + 10) p.x = -10;
+if (p.x < -10) p.x = w + 10;
+}
+requestAnimationFrame(drawParticles);
+}
+drawParticles();
+// 4. Search Engine Selector (DuckDuckGo / Google / Brave)
+const ENGINES = [
+{ name: 'DuckDuckGo', url: 'duckduckgo.com' },
+{ name: 'Google', url: 'google.com' },
+{ name: 'Brave', url: 'brave.com' }
+];
+let engineIdx = 0;
+function cycleEngine() {
+engineIdx = (engineIdx + 1) % ENGINES.length;
+document.getElementById('engine-btn').textContent = ENGINES[engineIdx].name;
+}
+// 5. Exact Shortcuts + Custom Site Adder
+const DEFAULT_SITES = [
+{ label: 'tiktok.com', url: 'https://www.tiktok.com', domain: 'tiktok.com', builtIn: true },
+{ label: 'youtube.com', url: 'youtube.com', domain: 'youtube.com', builtIn: true },
+{ label: 'discord.com', url: 'discord.com', domain: 'discord.com', builtIn: true },
+{ label: 'GitHub', url: 'https://github.com', domain: 'github.com', builtIn: true },
+{ label: 'Wikipedia', url: 'wikipedia.org', domain: 'wikipedia.org', builtIn: true }
+];
+function getSites() {
+try {
+return [...DEFAULT_SITES, ...JSON.parse(localStorage.getItem('ss_custom_sites') || '[]')];
+} catch (e) { return DEFAULT_SITES; }
+}
+function renderShortcuts() {
+const row = document.getElementById('shortcuts-row');
+row.innerHTML = '';
+getSites().forEach((s, i) => {
+const chip = document.createElement('div');
+chip.className = 'site-chip';
+const domain = s.domain || s.url.replace(/^https?:///, '').split('/')[0];
+chip.innerHTML = <img src="https://google.com{domain}&sz=32" alt=""><span>${s.label}</span>;
+chip.onclick = () => launchUrl(s.url);
+if (!s.builtIn) {
+const del = document.createElement('span');
+del.className = 'del-x'; del.textContent = '✕';
+del.onclick = (e) => {
+e.stopPropagation();
+const custom = JSON.parse(localStorage.getItem('ss_custom_sites') || '[]');
+custom.splice(i - DEFAULT_SITES.length, 1);
+localStorage.setItem('ss_custom_sites', JSON.stringify(custom));
+renderShortcuts();
+};
+chip.appendChild(del);
+}
+row.appendChild(chip);
+});
+}
+renderShortcuts();
+function openAddModal() { document.getElementById('add-modal').style.display = 'flex'; }
+function closeAddModal() { document.getElementById('add-modal').style.display = 'none'; }
+function saveCustomSite() {
+const label = document.getElementById('new-site-name').value.trim();
+let url = document.getElementById('new-site-url').value.trim();
+if (!label || !url) return;
+if (!/^https?:///i.test(url)) url = 'https://' + url;
+const custom = JSON.parse(localStorage.getItem('ss_custom_sites') || '[]');
+custom.push({ label, url });
+localStorage.setItem('ss_custom_sites', JSON.stringify(custom));
+document.getElementById('new-site-name').value = '';
+document.getElementById('new-site-url').value = '';
+closeAddModal();
+renderShortcuts();
+}
+// 6. Calculator & Ultraviolet Proxy Launcher
 const input = document.getElementById('uv-address');
 const calcBox = document.getElementById('calc');
-
 input.addEventListener('input', () => {
-  const val = input.value.trim();
-  if (/^[0-9+\-*/().\s]+$/.test(val) && /[+\-*/]/.test(val)) {
-    try {
-      const res = Function('"use strict";return (' + val + ')')();
-      if (isFinite(res)) {
-        calcBox.style.display = 'block';
-        calcBox.textContent = '= ' + res;
-        return;
-      }
-    } catch(e) {}
-  }
-  calcBox.style.display = 'none';
+const val = input.value.trim();
+if (/^[0-9+-/().\s]+$/.test(val) && /[+-/]/.test(val)) {
+try {
+const res = Function('"use strict";return (' + val + ')')();
+if (isFinite(res)) { calcBox.style.display = 'block'; calcBox.textContent = '= ' + res; return; }
+} catch (e) {}
+}
+calcBox.style.display = 'none';
 });
-
 function resolveQuery(q) {
-  q = q.trim();
-  if (q.startsWith('!w ')) return 'https://en.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(q.slice(3));
-  if (q.startsWith('!yt ')) return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q.slice(4));
-  if (/^https?:\/\//i.test(q)) return q;
-  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(q) && !q.includes(' ')) return 'https://' + q;
-  return 'https://duckduckgo.com/?q=' + encodeURIComponent(q);
+q = q.trim();
+if (q.startsWith('!w ')) return 'wikipedia.org' + encodeURIComponent(q.slice(3));
+if (q.startsWith('!yt ')) return 'youtube.com' + encodeURIComponent(q.slice(4));
+if (/^https?:///i.test(q)) return q;
+if (/^[a-z0-9-]+(.[a-z0-9-]+)+/i.test(q) && !q.includes(' ')) return 'https://' + q;
+return ENGINES[engineIdx].url + encodeURIComponent(q);
 }
-
-async function launchUrl(rawQuery) {
-  if (!rawQuery || !rawQuery.trim()) return;
-  const targetUrl = resolveQuery(rawQuery);
-  const errBox = document.getElementById('uv-error');
-  errBox.textContent = '';
-
-  try {
-    if (typeof registerSW === 'function') await registerSW();
-    const encoded = __uv$config.prefix + __uv$config.encodeUrl(targetUrl);
-    document.getElementById('uv-frame').src = encoded;
-    document.getElementById('dock-url').value = targetUrl;
-    document.getElementById('home-ui').style.display = 'none';
-    document.getElementById('proxy-frame-wrap').style.display = 'block';
-    document.getElementById('snow-dock').style.display = 'flex';
-  } catch (err) {
-    errBox.textContent = 'Proxy error: ' + err.message;
-  }
+async function launchUrl(raw) {
+if (!raw || !raw.trim()) return;
+const target = resolveQuery(raw);
+const errBox = document.getElementById('uv-error');
+errBox.textContent = '';
+try {
+if (typeof registerSW === 'function') await registerSW();
+document.getElementById('uv-frame').src = __uv$config.prefix + __uv$config.encodeUrl(target);
+document.getElementById('dock-url').value = target;
+document.getElementById('home-ui').style.display = 'none';
+document.getElementById('clock-wrap').style.display = 'none';
+document.getElementById('top-right').style.display = 'none';
+document.getElementById('proxy-frame-wrap').style.display = 'block';
+document.getElementById('snow-dock').style.display = 'flex';
+} catch (err) { errBox.textContent = 'Proxy error: ' + err.message; }
 }
-
 function goHome() {
 document.getElementById('proxy-frame-wrap').style.display = 'none';
 document.getElementById('snow-dock').style.display = 'none';
 document.getElementById('uv-frame').src = 'about:blank';
-document.getElementById('home-ui').style.display = 'block';
+document.getElementById('home-ui').style.display = 'flex';
+document.getElementById('clock-wrap').style.display = 'block';
+document.getElementById('top-right').style.display = 'flex';
 }
-document.getElementById('uv-form').addEventListener('submit', (e) => {
-e.preventDefault();
-launchUrl(input.value);
-});
-document.getElementById('dock-url').addEventListener('keydown', (e) => {
-if (e.key === 'Enter') launchUrl(e.target.value);
-});
-const canvas = document.getElementById('snow');
-const ctx = canvas.getContext('2d');
-let w, h, flakes = [];
-function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
-window.addEventListener('resize', resize); resize();
-for (let i = 0; i < 85; i++) flakes.push({ x: Math.random()*w, y: Math.random()*h, r: Math.random()*2.5+1, v: Math.random()1+0.4 });
-function snowLoop() {
-ctx.clearRect(0, 0, w, h);
-ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-ctx.beginPath();
-for (let f of flakes) {
-ctx.moveTo(f.x, f.y);
-ctx.arc(f.x, f.y, f.r, 0, Math.PI2);
-f.y += f.v; if (f.y > h) { f.y = -5; f.x = Math.random()*w; }
-}
-ctx.fill();
-requestAnimationFrame(snowLoop);
-}
-snowLoop();
+document.getElementById('uv-form').addEventListener('submit', e => { e.preventDefault(); launchUrl(input.value); });
+document.getElementById('dock-url').addEventListener('keydown', e => { if (e.key === 'Enter') launchUrl(e.target.value); });
+// 7. Arcade Mini-Games
 const modal = document.getElementById('arcade-modal');
 const gCanvas = document.getElementById('game-canvas');
 const gCtx = gCanvas.getContext('2d');
@@ -260,9 +522,7 @@ function openArcade() { modal.style.display = 'flex'; startSnake(); }
 function closeArcade() { modal.style.display = 'none'; clearInterval(gameInterval); }
 function switchGame(type, btn) {
 document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-btn.classList.add('active');
-clearInterval(gameInterval);
-currentGame = type;
+btn.classList.add('active'); clearInterval(gameInterval); currentGame = type;
 if (type === 'snake') startSnake();
 if (type === 'flurry') startFlurry();
 if (type === 'avalanche') startAvalanche();
@@ -270,40 +530,35 @@ if (type === 'avalanche') startAvalanche();
 let sDir = {x:1, y:0}, snake = [], food = {};
 function startSnake() {
 ctrlEl.textContent = 'Controls: Arrow Keys / WASD';
-snake = [{x:10, y:10}]; sDir = {x:1, y:0}; score = 0;
-food = {x: 15, y: 15}; scoreEl.textContent = 'Score: 0';
+snake = [{x:10, y:10}]; sDir = {x:1, y:0}; score = 0; food = {x:15, y:15}; scoreEl.textContent = 'Score: 0';
 gameInterval = setInterval(() => {
 const head = {x: snake[0].x + sDir.x, y: snake[0].y + sDir.y};
-if (head.x < 0 || head.x >= 20 || head.y < 0 || head.y >= 20 || snake.some(s => s.x === head.x && s.y === head.y)) {
-return startSnake();
-}
+if (head.x < 0 || head.x >= 20 || head.y < 0 || head.y >= 20 || snake.some(s => s.x === head.x && s.y === head.y)) return startSnake();
 snake.unshift(head);
 if (head.x === food.x && head.y === food.y) {
 score += 10; scoreEl.textContent = 'Score: ' + score;
-food = {x: Math.floor(Math.random()*20), y: Math.floor(Math.random()*20)};
+food = {x: Math.floor(Math.random()20), y: Math.floor(Math.random()20)};
 } else snake.pop();
-gCtx.fillStyle = '#060b19'; gCtx.fillRect(0,0,400,400);
+gCtx.fillStyle = '#050814'; gCtx.fillRect(0,0,400,400);
 gCtx.fillStyle = '#f43f5e'; gCtx.fillRect(food.x20+2, food.y20+2, 16, 16);
 snake.forEach((s, i) => {
-gCtx.fillStyle = i === 0 ? '#ffffff' : '#38bdf8';
+gCtx.fillStyle = i === 0 ? '#ffffff' : BIOMES[currentBiome].accent;
 gCtx.fillRect(s.x20+1, s.y20+1, 18, 18);
 });
 }, 110);
 }
 let birdY = 200, birdV = 0, pipes = [];
 function startFlurry() {
-ctrlEl.textContent = 'Controls: Space / Click / Tap';
+ctrlEl.textContent = 'Controls: Space / Tap';
 birdY = 200; birdV = 0; pipes = []; score = 0; scoreEl.textContent = 'Score: 0';
 let frame = 0;
 gameInterval = setInterval(() => {
 frame++; birdV += 0.5; birdY += birdV;
 if (frame % 75 === 0) pipes.push({x: 400, top: Math.random()180 + 40, passed: false});
-gCtx.fillStyle = '#060b19'; gCtx.fillRect(0,0,400,400);
-gCtx.fillStyle = '#38bdf8';
+gCtx.fillStyle = '#050814'; gCtx.fillRect(0,0,400,400);
+gCtx.fillStyle = BIOMES[currentBiome].accent;
 for (let p of pipes) {
-p.x -= 3;
-gCtx.fillRect(p.x, 0, 45, p.top);
-gCtx.fillRect(p.x, p.top + 115, 45, 400);
+p.x -= 3; gCtx.fillRect(p.x, 0, 45, p.top); gCtx.fillRect(p.x, p.top + 115, 45, 400);
 if (!p.passed && p.x < 60) { p.passed = true; score++; scoreEl.textContent = 'Score: ' + score; }
 if (60+18 > p.x && 60 < p.x+45 && (birdY < p.top || birdY+18 > p.top+115)) return startFlurry();
 }
@@ -322,17 +577,15 @@ frame++;
 if (keys['ArrowLeft'] || keys['a']) playerX = Math.max(0, playerX - 6);
 if (keys['ArrowRight'] || keys['d']) playerX = Math.min(360, playerX + 6);
 if (frame % 18 === 0) rocks.push({x: Math.random()*375, y: -25, s: Math.random()*3+3});
-gCtx.fillStyle = '#060b19'; gCtx.fillRect(0,0,400,400);
+gCtx.fillStyle = '#050814'; gCtx.fillRect(0,0,400,400);
 gCtx.fillStyle = '#94a3b8';
 for (let r of rocks) {
-r.y += r.s;
-gCtx.fillRect(r.x, r.y, 24, 24);
+r.y += r.s; gCtx.fillRect(r.x, r.y, 24, 24);
 if (r.y + 24 > 365 && r.y < 390 && r.x + 24 > playerX && r.x < playerX + 40) return startAvalanche();
 }
-const prevLen = rocks.length;
-rocks = rocks.filter(r => r.y < 410);
-score += (prevLen - rocks.length); scoreEl.textContent = 'Score: ' + score;
-gCtx.fillStyle = '#38bdf8'; gCtx.fillRect(playerX, 365, 40, 20);
+const prev = rocks.length; rocks = rocks.filter(r => r.y < 410);
+score += (prev - rocks.length); scoreEl.textContent = 'Score: ' + score;
+gCtx.fillStyle = BIOMES[currentBiome].accent; gCtx.fillRect(playerX, 365, 40, 20);
 }, 20);
 }
 window.addEventListener('keydown', e => {
@@ -347,3 +600,5 @@ if (currentGame === 'flurry' && e.code === 'Space') birdV = -7.5;
 });
 window.addEventListener('keyup', e => keys[e.key] = false);
 gCanvas.addEventListener('pointerdown', () => { if (currentGame === 'flurry') birdV = -7.5; });
+
+
