@@ -11,51 +11,54 @@
 <script src="/register-sw.js" defer></script>
 <script src="/index.js" defer></script>
 <style>
-  :root { --bg: #050814; --accent: #38bdf8; --soft: rgba(56,189,248,0.25); --l1: rgba(56,189,248,0.26); --l2: rgba(99,102,241,0.22); --l3: rgba(14,165,233,0.18); --sub: #94a3b8; }
-  * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
-  body { margin: 0; height: 100vh; background: var(--bg); color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; transition: background 0.8s; }
+  :root { --bg: #040711; --accent: #38bdf8; --soft: rgba(56,189,248,0.28); --l1: rgba(56,189,248,0.28); --l2: rgba(99,102,241,0.24); --l3: rgba(14,165,233,0.20); --sub: #94a3b8; }
+  * { box-sizing: border-box; font-family: 'Inter', -apple-system, sans-serif; }
+  body { margin: 0; height: 100vh; background: var(--bg); color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; transition: background 0.9s; }
   .lights { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-  .orb { position: absolute; border-radius: 50%; filter: blur(95px); transition: background 0.9s; }
-  .o1 { width: 58vw; height: 58vw; top: -18%; left: -10%; background: var(--l1); animation: f1 18s ease-in-out infinite alternate; }
-  .o2 { width: 52vw; height: 52vw; bottom: -20%; right: -8%; background: var(--l2); animation: f2 22s ease-in-out infinite alternate; }
-  .o3 { width: 44vw; height: 44vw; top: 25%; left: 32%; background: var(--l3); animation: f3 26s ease-in-out infinite alternate; }
-  @keyframes f1 { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(16vw,18vh) scale(1.1); } }
-  @keyframes f2 { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(-16vw,-16vh) scale(1.12); } }
-  @keyframes f3 { 0% { transform: translate(0,0) scale(0.95); } 100% { transform: translate(-12vw,12vh) scale(1.08); } }
+  .orb { position: absolute; border-radius: 50%; filter: blur(100px); transition: background 0.9s; }
+  .o1 { width: 60vw; height: 60vw; top: -20%; left: -12%; background: var(--l1); animation: f1 18s ease-in-out infinite alternate; }
+  .o2 { width: 55vw; height: 55vw; bottom: -22%; right: -10%; background: var(--l2); animation: f2 22s ease-in-out infinite alternate; }
+  .o3 { width: 45vw; height: 45vw; top: 22%; left: 30%; background: var(--l3); animation: f3 26s ease-in-out infinite alternate; }
+  @keyframes f1 { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(18vw,16vh) scale(1.12); } }
+  @keyframes f2 { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(-18vw,-16vh) scale(1.14); } }
+  @keyframes f3 { 0% { transform: translate(0,0) scale(0.95); } 100% { transform: translate(-12vw,14vh) scale(1.08); } }
   canvas#particles { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
-  .clock-wrap { position: fixed; top: 24px; left: 28px; z-index: 20; text-align: left; }
-  .clock-time { font-size: 3rem; font-weight: 300; letter-spacing: -1.5px; line-height: 1; }
+  .liquid-glass { background: linear-gradient(135deg, rgba(255,255,255,0.11), rgba(255,255,255,0.03)); backdrop-filter: blur(28px) saturate(180%); -webkit-backdrop-filter: blur(28px) saturate(180%); border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 12px 32px rgba(0,0,0,0.45), inset 0 1px 1px rgba(255,255,255,0.35); }
+  .clock-wrap { position: fixed; top: 24px; left: 28px; z-index: 25; pointer-events: none; }
+  .clock-time { font-size: 3.1rem; font-weight: 300; letter-spacing: -1.5px; line-height: 1; }
   .clock-ampm { font-size: 0.95rem; color: var(--sub); margin-left: 4px; }
   .clock-date { font-size: 0.85rem; color: var(--sub); margin-top: 5px; }
-  .top-right { position: fixed; top: 24px; right: 28px; z-index: 20; display: flex; gap: 10px; align-items: center; }
-  .pill { background: rgba(15,23,42,0.65); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; color: #f8fafc; font-size: 13px; padding: 7px 14px; cursor: pointer; }
-  .biome-group { display: flex; background: rgba(15,23,42,0.65); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; padding: 3px; }
-  .biome-btn { background: transparent; border: none; color: var(--sub); padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .top-right { position: fixed; top: 24px; right: 28px; z-index: 25; display: flex; gap: 10px; align-items: center; }
+  .pill { border-radius: 999px; color: #f8fafc; font-size: 13px; font-weight: 500; padding: 8px 16px; cursor: pointer; transition: 0.2s; }
+  .pill:hover { transform: translateY(-1px); border-color: var(--accent); box-shadow: 0 8px 24px rgba(0,0,0,0.5), 0 0 16px var(--soft); }
+  .biome-group { display: flex; border-radius: 999px; padding: 4px; gap: 2px; }
+  .biome-btn { background: transparent; border: none; color: #cbd5e1; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
   .biome-btn.active { background: var(--accent); color: #040814; }
-  .center { z-index: 10; width: 92%; max-width: 660px; text-align: center; display: flex; flex-direction: column; align-items: center; }
-  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
-  .brand-icon { font-size: 2.7rem; color: var(--accent); filter: drop-shadow(0 0 16px var(--soft)); }
-  .brand-title { font-size: 3rem; font-weight: 700; margin: 0; letter-spacing: -1.2px; }
-  .search-pill { width: 100%; display: flex; align-items: center; gap: 10px; background: rgba(15,23,42,0.72); backdrop-filter: blur(22px); border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; padding: 8px 10px 8px 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.55); }
-  .search-pill:focus-within { border-color: var(--accent); box-shadow: 0 20px 50px rgba(0,0,0,0.65), 0 0 28px var(--soft); }
+  .center { z-index: 15; width: 92%; max-width: 670px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+  .brand-icon { font-size: 2.8rem; color: var(--accent); filter: drop-shadow(0 0 18px var(--soft)); }
+  .brand-title { font-size: 3.1rem; font-weight: 700; margin: 0; letter-spacing: -1.3px; }
+  .search-pill { width: 100%; display: flex; align-items: center; gap: 10px; border-radius: 999px; padding: 8px 10px 8px 22px; }
+  .search-pill:focus-within { border-color: var(--accent); box-shadow: 0 20px 50px rgba(0,0,0,0.65), 0 0 32px var(--soft); }
   input#uv-address { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 1rem; padding: 10px 4px; min-width: 0; }
-  .go-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(255,255,255,0.12); color: #fff; font-size: 17px; cursor: pointer; }
+  .go-btn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.14); color: #fff; font-size: 18px; cursor: pointer; }
   .go-btn:hover { background: var(--accent); color: #040814; }
   #uv-error { color: #fca5a5; font-size: 13px; margin-top: 8px; min-height: 18px; }
   .shortcuts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
-  .chip { background: rgba(15,23,42,0.58); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.1); border-radius: 999px; padding: 8px 15px; font-size: 13px; color: #e2e8f0; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
-  .chip:hover { border-color: var(--accent); transform: translateY(-2px); }
-  .chip img { width: 15px; height: 15px; border-radius: 3px; }
-  .del-x { font-size: 11px; color: var(--sub); margin-left: 3px; }
-  #add-modal, #arcade-modal { display: none; position: fixed; inset: 0; background: rgba(2,4,12,0.85); backdrop-filter: blur(14px); z-index: 1100; align-items: center; justify-content: center; }
-  .card { background: #0b1121; border: 1px solid rgba(255,255,255,0.14); border-radius: 22px; padding: 22px; width: 90%; max-width: 380px; }
-  .card input { width: 100%; padding: 11px 14px; margin-bottom: 10px; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #fff; outline: none; }
+  .chip { border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 500; color: #f1f5f9; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; transition: 0.2s; }
+  .chip:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .chip img { width: 15px; height: 15px; border-radius: 3px; pointer-events: none; }
+  .chip span { pointer-events: none; }
+  .del-x { font-size: 11px; color: var(--sub); margin-left: 4px; padding: 2px 6px; border-radius: 50%; pointer-events: auto !important; }
+  #add-modal, #arcade-modal { display: none; position: fixed; inset: 0; background: rgba(2,4,12,0.8); backdrop-filter: blur(18px); z-index: 1100; align-items: center; justify-content: center; }
+  .card { border-radius: 26px; padding: 24px; width: 90%; max-width: 390px; }
+  .card input { width: 100%; padding: 12px 15px; margin-bottom: 10px; border-radius: 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #fff; outline: none; }
   #proxy-wrap { display: none; position: fixed; inset: 0; z-index: 900; background: #000; }
   #uv-frame { width: 100%; height: 100%; border: none; }
-  #dock { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: rgba(10,15,28,0.88); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.15); border-radius: 999px; padding: 7px 14px; display: none; gap: 8px; align-items: center; z-index: 9999; }
-  #dock button { background: rgba(255,255,255,0.1); border: none; color: #fff; font-size: 12.5px; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+  #dock { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); border-radius: 999px; padding: 7px 14px; display: none; gap: 8px; align-items: center; z-index: 9999; }
+  #dock button { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); color: #fff; font-size: 12.5px; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
   #dock input { background: rgba(255,255,255,0.08); border: none; color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 13px; outline: none; width: 200px; }
-  canvas#game-canvas { background: #050814; border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; display: block; margin: 12px auto; max-width: 100%; }
+  canvas#game-canvas { background: #050814; border: 1px solid rgba(255,255,255,0.18); border-radius: 18px; display: block; margin: 12px auto; max-width: 100%; }
 </style>
 </head>
 <body>
@@ -63,58 +66,58 @@
 <canvas id="particles"></canvas>
 
 <div class="clock-wrap" id="clock-wrap">
-  <div><span class="clock-time" id="clock-time">3:07</span><span class="clock-ampm" id="clock-ampm">PM</span></div>
+  <div><span class="clock-time" id="clock-time">3:16</span><span class="clock-ampm" id="clock-ampm">PM</span></div>
   <div class="clock-date" id="clock-date">Thursday, December 17</div>
 </div>
 
 <div class="top-right" id="top-right">
-  <div class="biome-group">
-    <button class="biome-btn active" data-biome="winter" onclick="setBiome('winter')">❄️ Winter</button>
-    <button class="biome-btn" data-biome="spring" onclick="setBiome('spring')">🌸 Spring</button>
-    <button class="biome-btn" data-biome="summer" onclick="setBiome('summer')">☀️ Summer</button>
-    <button class="biome-btn" data-biome="autumn" onclick="setBiome('autumn')">🍂 Autumn</button>
+  <div class="biome-group liquid-glass">
+    <button type="button" class="biome-btn active" data-biome="winter">❄️ Winter</button>
+    <button type="button" class="biome-btn" data-biome="spring">🌸 Spring</button>
+    <button type="button" class="biome-btn" data-biome="summer">☀️ Summer</button>
+    <button type="button" class="biome-btn" data-biome="autumn">🍂 Autumn</button>
   </div>
-  <button class="pill" onclick="openArcade()">🎮 Arcade</button>
+  <button type="button" class="pill liquid-glass" id="arcade-open-btn">🎮 Arcade</button>
 </div>
 
 <div class="center" id="home-ui">
   <div class="brand"><span class="brand-icon" id="brand-icon">❄</span><h1 class="brand-title" id="brand-title">snowsearch</h1></div>
-  <form id="uv-form" class="search-pill">
+  <form id="uv-form" class="search-pill liquid-glass">
     <span>🔍</span>
     <input type="text" id="uv-address" placeholder="Search or enter website..." autofocus autocomplete="off">
-    <button type="button" class="pill" id="engine-btn" onclick="cycleEngine()">DuckDuckGo</button>
+    <button type="button" class="pill liquid-glass" id="engine-btn" style="padding:6px 13px;font-size:12px;">DuckDuckGo</button>
     <button type="submit" class="go-btn">→</button>
   </form>
   <div id="uv-error"></div>
   <div class="shortcuts" id="shortcuts-row"></div>
-  <div style="margin-top:12px;"><button class="pill" onclick="openAddModal()">+ Add site</button></div>
+  <div style="margin-top:14px;"><button type="button" class="pill liquid-glass" id="add-open-btn">+ Add site</button></div>
 </div>
 
 <div id="add-modal">
-  <div class="card">
+  <div class="card liquid-glass">
     <h3 style="margin-top:0;">Add site</h3>
     <input type="text" id="new-name" placeholder="Name (e.g. Instagram)">
     <input type="text" id="new-url" placeholder="URL (e.g. instagram.com)">
     <div style="display:flex;gap:8px;justify-content:flex-end;">
-      <button class="pill" onclick="closeAddModal()">Cancel</button>
-      <button class="pill" style="background:var(--accent);color:#040814;" onclick="saveSite()">Add</button>
+      <button type="button" class="pill liquid-glass" id="add-cancel-btn">Cancel</button>
+      <button type="button" class="pill liquid-glass" id="add-save-btn" style="background:var(--accent);color:#040814;">Add</button>
     </div>
   </div>
 </div>
 
 <div id="proxy-wrap"><iframe id="uv-frame"></iframe></div>
-<div id="dock">
-  <button id="dock-home" onclick="goHome()">❄ Home</button>
-  <button onclick="document.getElementById('uv-frame').contentWindow.history.back()">←</button>
+<div id="dock" class="liquid-glass">
+  <button type="button" id="dock-home">❄ Home</button>
+  <button type="button" id="dock-back">←</button>
   <input id="dock-url" placeholder="Search or enter URL...">
-  <button onclick="launchUrl(document.getElementById('dock-url').value)">Go</button>
+  <button type="button" id="dock-go">Go</button>
 </div>
 
 <div id="arcade-modal">
-  <div class="card" style="max-width:450px;text-align:center;">
+  <div class="card liquid-glass" style="max-width:450px;text-align:center;">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <span id="game-score" style="font-weight:600;">Score: 0</span>
-      <button class="pill" onclick="closeArcade()">✕ Close</button>
+      <button type="button" class="pill liquid-glass" id="arcade-close-btn">✕ Close</button>
     </div>
     <canvas id="game-canvas" width="380" height="380"></canvas>
     <div style="font-size:12px;color:var(--sub);">Use Arrow Keys or WASD</div>
